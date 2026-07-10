@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GIRASAV - Sistema de Bitácoras</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root{ --azul:#003DA5; --amarillo:#FFD700; --gris:#f4f7fb; }
+        body{ background:var(--gris); font-family:'Segoe UI',sans-serif; }
+        .navbar{ background:var(--azul); }
+        .logo{ height:55px; }
+        .card{ border:none; border-radius:20px; box-shadow:0 5px 15px rgba(0,0,0,.08); margin-bottom: 25px; }
+        .titulo{ color:var(--azul); font-weight:bold; }
+        .btn-girasav{ background:var(--amarillo); color:var(--azul); font-weight:bold; border:none; }
+        .btn-girasav:hover{ background:#f5c400; }
+        .cambios-box { background: #e6f7ea; border-left: 6px solid #003DA5; padding: 20px; border-radius: 10px; margin-top: 15px; }
+        .cambios-title { color: #003DA5; font-weight: bold; margin-bottom: 10px; }
+        .dinamico-personal-container { background: #fff; border: 1px dashed #ccc; padding: 15px; border-radius: 10px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark mb-4">
+    <div class="container-fluid">
+        <div><img src="{{ url_for('static', filename='logo.png') }}" class="logo"></div>
+        <div class="text-white">
+            Bienvenido: <strong>{{ nombre }}</strong>
+            <span class="badge {{ 'bg-success' if admin else 'bg-primary' }}">{{ 'Administrador' if admin else 'Usuario' }}</span>
+            <a href="/logout" class="btn btn-warning ms-3 btn-sm">Cerrar Sesión</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-info alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="card">
+        <div class="card-body">
+            <h3 class="titulo mb-4">Nueva Bitácora Diaria</h3>
+            <form action="/guardar" method="POST" enctype="multipart/form-data">
+                
+                <h5 class="text-muted border-bottom pb-2">Información de Control de Obra</h5>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Nombre del Proyecto</label>
+                        <input type="text" name="proyecto" class="form-control" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Supervisor General</label>
+                        <input type="text" name="supervisor" class="form-control" required>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Director de Obra</label>
+                        <input type="text" name="director_obra" class="form-control">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Supervisor 1</label>
+                        <input type="text" name="supervisor_1" class="form-control">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Supervisor 2</label>
+                        <input type="text" name="supervisor_2" class="form-control">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Supervisor de Calidad</label>
+                        <input type="text" name="supervisor_calidad" class="form-control">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Supervisor Seguridad Obra</label>
+                        <input type="text" name="supervisor_seguridad" class="form-control">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label fw-bold">Clima del Día</label>
+                        <select name="clima" class="form-select" required>
+                            <option value="">Seleccione</option>
+                            <option>Soleado</option>
+                            <option>Nublado</option>
+                            <option>Lluvioso</option>
+                            <option>Tormenta</option>
+                            <option>Ventoso</option>
+                        </select>
+                    </div>
+                </div>
+
+                <h5 class="text-muted border-bottom pb-2 mt-4">Resumen Numérico de Personal</h5>
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label">Cant. Ayudantes Plomería</label>
+                        <input type="number" name="ayudantes" id="input_ayudantes" class="form-control" min="0" value="0" oninput="renderPersonal('ayudantes', 'Ayudante Plomería')">
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label">Cant. Plomeros</label>
+                        <input type="number" name="plomeros" id="input_plomeros" class="form-control" min="0" value="0" oninput="renderPersonal('plomeros', 'Plomero')">
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label">Cant. Contratistas Gas</label>
+                        <input type="number" name="gas" id="input_gas" class="form-control" min="0" value="0" oninput="renderPersonal('gas', 'Contratista Gas')">
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label">Cant. Contra Incendios</label>
+                        <input type="number" name="incendios" id="input_incendios" class="form-control" min="0" value="0" oninput="renderPersonal('incendios', 'Contratista Incendios')">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Cant. Contratistas Plomería</label>
+                        <input type="number" name="plomeria" id="input_plomeria" class="form-control" min="0" value="0" oninput="renderPersonal('plomeria', 'Contratista Plomería')">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Cant. Técnico Pasante</label>
+                        <input type="number" name="tecnico_pasante" id="input_tecnico_pasante" class="form-control" min="0" value="0" oninput="renderPersonal('tecnico_pasante', 'Técnico Pasante')">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Cant. Contra Incendio</label>
+                        <input type="number" name="contra_incendio" id="input_contra_incendio" class="form-control" min="0" value="0" oninput="renderPersonal('contra_incendio', 'Contra Incendio')">
+                    </div>
+                </div>
+
+                <div id="contenedor_personal_dinamico"></div>
+
+                <h5 class="text-muted border-bottom pb-2 mt-4">Información Operativa de Campo</h5>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Áreas de Trabajo</label>
+                    <textarea name="areas" class="form-control" rows="3" placeholder="Detalle las zonas intervenidas..."></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Descripción del Sistema Ejecutado</label>
+                    <textarea name="descripcion" class="form-control" rows="4" required placeholder="Explicación del sistema y avances..."></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Imprevistos</label>
+                    <textarea name="imprevistos" class="form-control" rows="3" placeholder="Incidentes u obstáculos en campo..."></textarea>
+                </div>
+
+                <h5 class="text-muted border-bottom pb-2 mt-4">Registro Fotográfico Principal</h5>
+                <div class="row">
+                    {% for i in range(1, 6) %}
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Fotografía {{ i }}</label>
+                        <input type="file" name="foto{{ '' if i==1 else i }}" class="form-control mb-1">
+                        <input type="text" name="desc_foto{{ i }}" class="form-control form-control-sm" placeholder="Descripción breve de foto {{ i }}">
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="cambios-box">
+                    <div class="cambios-title"> Adicional / Cambios / Trabajos Nuevos</div>
+                    <textarea name="cambios_trabajos_nuevos" class="form-control mb-3" rows="3" placeholder="Especificar cambios sobre plano o trabajos adicionales realizados..."></textarea>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Estatus Ejecución</label>
+                            <select name="estatus_ejecucion" class="form-select">
+                                <option value="no ejecutado">No ejecutado</option>
+                                <option value="progreso">En progreso</option>
+                                <option value="ejecutado">Ejecutado</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Estatus Financiero</label>
+                            <select name="estatus_financiero" class="form-select">
+                                <option value="Presupuestado">Presupuestado</option>
+                                <option value="No presupuestado">No presupuestado</option>
+                                <option value="presupestado no aprobado">Presupuesto No Aprobado</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Estado de Pago</label>
+                            <select name="estatus_pago" class="form-select">
+                                <option value="no pagado">No pagado</option>
+                                <option value="Parcialmente pagado">Parcialmente pagado</option>
+                                <option value="pagado">Pagado</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <label class="form-label mt-2 d-block fw-bold">Evidencias del Cambio (Max 3)</label>
+                    <div class="row">
+                        <div class="col-md-4"><input type="file" name="cambio_foto1" class="form-control mb-2"></div>
+                        <div class="col-md-4"><input type="file" name="cambio_foto2" class="form-control mb-2"></div>
+                        <div class="col-md-4"><input type="file" name="cambio_foto3" class="form-control mb-2"></div>
+                    </div>
+                </div>
+
+                <div class="d-grid mt-4">
+                    <button type="submit" class="btn btn-girasav btn-lg">Guardar Bitácora Completa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- HISTORIAL -->
+    <div class="card">
+        <div class="card-body">
+            <h3 class="titulo mb-4">Historial de Bitácoras Registradas</h3>
+            <div class="table-responsive">
+                <table class="table table-striped align-middle">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Proyecto</th>
+                            <th>Supervisor</th>
+                            <th>Fecha</th>
+                            <th>Vista Previa</th>
+                            <th>Descargas de Reporte</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for informe in informes %}
+                        <tr>
+                            <td>{{ informe.id }}</td>
+                            <td>{{ informe.proyecto }}</td>
+                            <td>{{ informe.supervisor }}</td>
+                            <td>{{ informe.fecha.strftime('%d/%m/%Y') }}</td>
+                            <td>
+                                {% if informe.foto %}
+                                <img src="{{ url_for('static', filename='uploads/' + informe.foto) }}" width="70" class="rounded">
+                                {% else %}
+                                <span class="text-muted">Sin Foto</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="/pdf/interno/{{ informe.id }}" class="btn btn-primary btn-sm me-1">PDF Interno</a>
+                                <a href="/pdf/externo/{{ informe.id }}" class="btn btn-success btn-sm me-1">PDF Cliente</a>
+                                {% if admin %}
+                                <a href="/borrar/{{ informe.id }}" class="btn btn-danger btn-sm" onclick="return confirm('¿Eliminar definitivamente?')">Borrar</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function renderPersonal(idInput, labelVisual) {
+    const cantidad = parseInt(document.getElementById('input_' + idInput).value) || 0;
+    const baseId = 'box_dinamico_' + idInput;
+    
+    let elementoExistente = document.getElementById(baseId);
+    if (elementoExistente) { elementoExistente.remove(); }
+
+    if (cantidad > 0) {
+        const wrapper = document.createElement('div');
+        wrapper.id = baseId;
+        wrapper.className = 'dinamico-personal-container mb-3';
+        
+        let htmlContent = `<h6 class="text-primary border-bottom pb-1 fw-bold">Registro de Identidad - ${labelVisual}</h6><div class="row">`;
+        
+        for (let i = 1; i <= cantidad; i++) {
+            htmlContent += `
+                <div class="col-md-6 mb-3">
+                    <div class="p-2 border rounded background-white">
+                        <label class="form-label g-1 small mb-0 fw-bold">Nombre del ${labelVisual} #${i}</label>
+                        <input type="text" name="nombre_${idInput}_${i}" class="form-control form-control-sm mb-2" required placeholder="Nombre completo">
+                        
+                        <div class="row">
+                            <div class="col-6">
+                                <label class="form-label small mb-0 text-muted">Horas Trabajadas</label>
+                                <!-- Solo pide la cantidad numérica de horas -->
+                                <input type="number" name="hora_${idInput}_${i}" class="form-control form-control-sm mb-2" min="1" max="24" required placeholder="Ej. 8">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-0 text-muted">Foto ID</label>
+                                <input type="file" name="foto_${idInput}_${i}" class="form-control form-control-sm" required>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+        }
+        htmlContent += '</div>';
+        wrapper.innerHTML = htmlContent;
+        document.getElementById('contenedor_personal_dinamico').appendChild(wrapper);
+    }
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
